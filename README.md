@@ -317,6 +317,14 @@ downloaded from its page.
 
 ---
 
+## Contributing
+
+Bug reports, translations and code are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md) for how to help and
+what the plugin is meant to be (focused, lightweight, safe by default, no telemetry, compatible with
+ImageOnMap). Fixing or adding a translation needs no Java at all.
+
+---
+
 ## Authors and credits
 
 - **Project author:** Optiblur – idea, requirements, decisions and testing.

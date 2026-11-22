@@ -317,6 +317,14 @@ wersji, ramka w konsoli, folder upload). GitHub Actions buduje i testuje każdy 
 
 ---
 
+## Jak pomóc
+
+Zgłoszenia błędów, tłumaczenia i kod są mile widziane – w [CONTRIBUTING.md](CONTRIBUTING.md) (po angielsku)
+jest opisane, jak pomóc i jaki ma być ten plugin (skupiony na jednym, lekki, bezpieczny domyślnie, bez
+telemetrii, zgodny z ImageOnMap). Do poprawienia albo dodania tłumaczenia nie trzeba znać Javy.
+
+---
+
 ## Autorzy i podziękowania
 
 - **Autor projektu:** Optiblur – pomysł, wymagania, decyzje i testy.
