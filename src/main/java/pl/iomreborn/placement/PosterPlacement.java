@@ -8,6 +8,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
 import pl.iomreborn.ImageOnMapReborn;
@@ -16,6 +17,7 @@ import pl.iomreborn.map.PosterMap;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
@@ -27,18 +29,25 @@ public final class PosterPlacement {
 
     private static final BlockFace[] HORIZONTAL = {BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST};
 
+    /** What {@link #place} did. */
+    public enum Result { PLACED, NOT_ENOUGH_SPACE, PROTECTED }
+
     private final ImageOnMapReborn plugin;
+    private final Protection protection = new Protection();
 
     public PosterPlacement(ImageOnMapReborn plugin) {
         this.plugin = plugin;
     }
 
+    public Protection protection() {
+        return protection;
+    }
+
     /**
      * Fills empty item frames with the poster, the clicked frame being the bottom-left corner as seen by the player.
-     *
-     * @return false (and changes nothing) when some frame is missing or not empty
+     * Nothing is changed when some frame is missing or not empty, or when the player may not build at one of them.
      */
-    public boolean place(Player player, ItemFrame clicked, PosterMap poster, boolean invisible) {
+    public Result place(Player player, ItemFrame clicked, EquipmentSlot hand, PosterMap poster, boolean invisible) {
         BlockFace facing = clicked.getFacing();
         Orientation orientation = Orientation.forPlacement(facing, player.getFacing());
         int columns = poster.getColumns();
@@ -57,10 +66,13 @@ public final class PosterPlacement {
                     frame = findFrame(block, facing, PosterPlacement::isEmpty);
                 }
                 if (frame == null || !isEmpty(frame)) {
-                    return false;
+                    return Result.NOT_ENOUGH_SPACE;
                 }
                 frames[row * columns + column] = frame;
             }
+        }
+        if (!protection.mayPlace(player, hand, Arrays.asList(frames), clicked)) {
+            return Result.PROTECTED;
         }
 
         Rotation rotation = Rotation.values()[orientation.rotation()];
@@ -76,7 +88,7 @@ public final class PosterPlacement {
         }
         clicked.getWorld().playSound(clicked.getLocation(), Sound.ENTITY_ITEM_FRAME_ADD_ITEM,
                 SoundCategory.BLOCKS, 1f, 1f);
-        return true;
+        return Result.PLACED;
     }
 
     /** Rotation (in 90 degree steps) that shows a single map upright for the player placing it. */

@@ -38,6 +38,17 @@ class PluginConfigTest {
         assertEquals(bundled.maxImagePixels(), defaults.maxImagePixels());
         assertEquals(bundled.downloadTimeoutSeconds(), defaults.downloadTimeoutSeconds());
         assertEquals(bundled.animationMaxFrames(), defaults.animationMaxFrames());
+        assertEquals(bundled.renderCooldownSeconds(), defaults.renderCooldownSeconds());
+    }
+
+    @Test
+    void theRenderCooldownIsShortAndCanBeTurnedOff() throws Exception {
+        assertEquals(5, PluginConfig.from(bundled()).renderCooldownSeconds());
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("render-cooldown-seconds", 0);
+        assertEquals(0, PluginConfig.from(yaml).renderCooldownSeconds(), "0 = no waiting");
+        yaml.set("render-cooldown-seconds", -3);
+        assertEquals(0, PluginConfig.from(yaml).renderCooldownSeconds());
     }
 
     @Test

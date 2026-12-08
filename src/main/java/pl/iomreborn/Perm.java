@@ -33,6 +33,8 @@ public enum Perm {
     BYPASS_IMAGE_LIMIT("imageonmap.bypassimagelimit"),
     BYPASS_MAP_LIMIT("imageonmap.bypassmaplimit"),
     BYPASS_WHITELIST("imageonmap.bypasswhitelist"),
+    /** New in ImageOnMapReborn: no waiting for render-cooldown-seconds. */
+    BYPASS_COOLDOWN("imageonmap.bypasscooldown"),
     /** New in ImageOnMapReborn: animated GIFs become animated maps. */
     ANIMATED("imageonmap.animated"),
     /** New in ImageOnMapReborn: told about new plugin versions on join. */

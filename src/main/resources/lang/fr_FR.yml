@@ -13,6 +13,7 @@ general:
   usage: "&cUtilisation : &f{0}"
   no-longer-allowed: "&cTes permissions ont changé, cette action n'est plus disponible."
   inventory-overflow: "&eTon inventaire est plein, certaines cartes t'attendent donc. Utilise &f/maptool getremaining&e pour les récupérer."
+  pending-full: "&cTrop de cartes t'attendent déjà, les plus récentes n'ont donc pas été gardées. Récupère celles qui t'attendent avec &f/maptool getremaining&c, puis reprends les autres."
   internal-error: "&cUn problème est survenu sur le serveur, les détails sont dans la console."
 
 map:
@@ -43,6 +44,7 @@ item:
 
 render:
   busy: "&cPatiente, ton image précédente est encore en cours de traitement."
+  cooldown: "&cAttends encore {0} s avant de créer une autre image."
   started: "&2Préparation de ton image..."
   finished: "&2Ton image est prête !"
   failed: "&cImpossible de créer la carte : {0}"
@@ -87,6 +89,7 @@ error:
 splatter:
   no-permission: "&cTu ne peux pas accrocher d'affiches."
   not-enough-space: "&cCette affiche a besoin de {0} × {1} cadres vides ici."
+  protected: "&cCertains de ces cadres sont dans une zone où tu ne peux pas construire."
 
 update:
   available: "&eUne nouvelle version d'ImageOnMapReborn est sortie : &f{0}&e (ce serveur a la &f{1}&e)."

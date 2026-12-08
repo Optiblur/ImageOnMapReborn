@@ -106,12 +106,20 @@ public final class ImageDownloader {
 
     public static byte[] download(Request request) throws RenderException {
         URL url = rewriteImgur(parseUrl(request.url()));
-        if (request.enforceWhitelist() && !isWhitelisted(url.getHost(), request.whitelist())) {
-            throw new RenderException("error.untrusted-host");
-        }
+        checkWhitelist(url, request);
 
         try (Deadline deadline = new Deadline((long) request.timeoutMillis() * TOTAL_TIME_FACTOR)) {
             return fetch(url, request, deadline);
+        }
+    }
+
+    /**
+     * Refuses websites missing from {@code images-hostnames-whitelist} when the list applies. Checked for the link
+     * and for every redirect, before connecting, so an allowed website cannot send the download elsewhere.
+     */
+    private static void checkWhitelist(URL url, Request request) throws RenderException {
+        if (request.enforceWhitelist() && !isWhitelisted(url.getHost(), request.whitelist())) {
+            throw new RenderException("error.untrusted-host");
         }
     }
 
@@ -146,6 +154,7 @@ public final class ImageDownloader {
                         throw new RenderException("error.invalid-url");
                     }
                     checkProtocol(url);
+                    checkWhitelist(url, request);
                     continue;
                 }
                 if (code / 100 != 2) {

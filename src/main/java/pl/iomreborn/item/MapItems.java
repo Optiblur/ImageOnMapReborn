@@ -242,8 +242,14 @@ public final class MapItems {
         return give(player, itemsFor(map, player));
     }
 
+    /**
+     * Gives items to a player; returns true when some had to wait for /maptool getremaining. Items that cannot wait
+     * either, because {@link PendingItems#MAX_PER_PLAYER} already do, are not kept, and the player is told.
+     */
     public boolean give(Player player, List<ItemStack> items) {
+        PendingItems pending = plugin.pendingItems();
         boolean overflow = false;
+        boolean dropped = false;
         boolean given = false;
         for (ItemStack item : items) {
             int amount = item.getAmount();
@@ -251,8 +257,11 @@ public final class MapItems {
             int leftAmount = 0;
             for (ItemStack rest : left.values()) {
                 leftAmount += rest.getAmount();
-                overflow = true;
-                plugin.pendingItems().add(player.getUniqueId(), rest);
+                if (pending.add(player.getUniqueId(), rest)) {
+                    overflow = true;
+                } else {
+                    dropped = true;
+                }
             }
             if (leftAmount < amount) {
                 given = true;
@@ -260,6 +269,9 @@ public final class MapItems {
         }
         if (given) {
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 1f, 1f);
+        }
+        if (dropped) {
+            messages().send(player, "general.pending-full");
         }
         return overflow;
     }

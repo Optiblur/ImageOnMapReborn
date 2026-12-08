@@ -13,6 +13,7 @@ general:
   usage: "&cHow to use it: &f{0}"
   no-longer-allowed: "&cYour permissions changed, this action is not available anymore."
   inventory-overflow: "&eYour inventory is full, so some maps are waiting for you. Run &f/maptool getremaining&e to collect them."
+  pending-full: "&cToo many maps are already waiting for you, so the newest ones were not kept. Collect the waiting ones with &f/maptool getremaining&c, then get the rest again."
   internal-error: "&cSomething went wrong on the server, the details are in the console."
 
 map:
@@ -43,6 +44,7 @@ item:
 
 render:
   busy: "&cHold on, your previous image is still being processed."
+  cooldown: "&cWait {0} s before making another image."
   started: "&2Working on your image..."
   finished: "&2Your image is ready!"
   failed: "&cCould not create the map: {0}"
@@ -87,6 +89,7 @@ error:
 splatter:
   no-permission: "&cYou can't hang posters."
   not-enough-space: "&cThis poster needs {0} × {1} empty item frames here."
+  protected: "&cSome of these item frames are in an area where you are not allowed to build."
 
 update:
   available: "&eA new version of ImageOnMapReborn is out: &f{0}&e (this server has &f{1}&e)."

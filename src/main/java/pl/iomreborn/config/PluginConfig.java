@@ -34,6 +34,7 @@ public final class PluginConfig {
     private final boolean blockPrivateAddresses;
     private final String userAgent;
     private final long maxImagePixels;
+    private final int renderCooldownSeconds;
     private final boolean smoothScaling;
     private final boolean protectItemFrames;
     private final boolean legacyImportEnabled;
@@ -69,6 +70,7 @@ public final class PluginConfig {
         String ua = c.getString("download.user-agent", DEFAULT_USER_AGENT);
         userAgent = ua == null || ua.isBlank() ? DEFAULT_USER_AGENT : ua;
         maxImagePixels = Math.max(1_000_000L, c.getLong("max-image-pixels", DEFAULT_MAX_IMAGE_PIXELS));
+        renderCooldownSeconds = clamp(c.getInt("render-cooldown-seconds", 5), 0, 3600);
         smoothScaling = c.getBoolean("smooth-scaling", true);
         protectItemFrames = c.getBoolean("protect-item-frames", true);
         legacyImportEnabled = c.getBoolean("legacy-import.enabled", true);
@@ -148,6 +150,11 @@ public final class PluginConfig {
 
     public long maxImagePixels() {
         return maxImagePixels;
+    }
+
+    /** Seconds a player waits after a picture is made before making the next one; 0 = no waiting. */
+    public int renderCooldownSeconds() {
+        return renderCooldownSeconds;
     }
 
     public boolean smoothScaling() {

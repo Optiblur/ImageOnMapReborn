@@ -106,6 +106,9 @@ permissions:
   imageonmap.bypassimagelimit:
     description: Ignore imageonmap.imagelimit.<n>.
     default: op
+  imageonmap.bypasscooldown:
+    description: Make pictures without waiting for render-cooldown-seconds.
+    default: op
   imageonmap.bypasswhitelist:
     description: Ignore images-hostnames-whitelist (negate it to enforce the whitelist).
     default: true

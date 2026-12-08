@@ -48,6 +48,11 @@ download:
 # 16 000 000 is about 4000 x 4000 px, 40 000 000 about 6300 x 6300 px. It also limits the size of posters.
 max-image-pixels: 16000000
 
+# Seconds a player has to wait after a picture is made (/tomap, /maptool update) before making
+# the next one, so one player cannot keep the server busy making pictures. 0 = no waiting.
+# OPs (imageonmap.bypasscooldown) never wait.
+render-cooldown-seconds: 5
+
 # true = smooth scaling when shrinking (better photos),
 # false = "pixel by pixel" scaling like the old ImageOnMap.
 smooth-scaling: true

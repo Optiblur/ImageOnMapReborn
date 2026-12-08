@@ -45,7 +45,8 @@ public final class FrameListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof ItemFrame frame)) {
+        if (!(event.getRightClicked() instanceof ItemFrame frame)
+                || plugin.posterPlacement().protection().isCheck(event)) {
             return;
         }
         Player player = event.getPlayer();
@@ -64,11 +65,12 @@ public final class FrameListener implements Listener {
                 return;
             }
             boolean invisible = Perm.PLACE_INVISIBLE_SPLATTER.has(player);
-            if (!plugin.posterPlacement().place(player, frame, poster, invisible)) {
-                plugin.messages().actionBar(player, "splatter.not-enough-space", poster.getColumns(), poster.getRows());
-                return;
+            switch (plugin.posterPlacement().place(player, frame, hand, poster, invisible)) {
+                case PLACED -> consumeOne(player, hand, held);
+                case NOT_ENOUGH_SPACE -> plugin.messages().actionBar(player, "splatter.not-enough-space",
+                        poster.getColumns(), poster.getRows());
+                case PROTECTED -> plugin.messages().actionBar(player, "splatter.protected");
             }
-            consumeOne(player, hand, held);
             return;
         }
 
@@ -98,7 +100,7 @@ public final class FrameListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
-        if (!(event.getEntity() instanceof ItemFrame frame)) {
+        if (!(event.getEntity() instanceof ItemFrame frame) || plugin.posterPlacement().protection().isCheck(event)) {
             return;
         }
         ImageMap image = imageIn(frame);
@@ -119,6 +121,10 @@ public final class FrameListener implements Listener {
                 && Perm.REMOVE_SPLATTER.has(player)) {
             event.setCancelled(true);
             List<ItemFrame> frames = plugin.posterPlacement().collectPosterFrames(frame, poster);
+            if (!plugin.posterPlacement().protection().mayTakeOut(player, frames, frame)) {
+                plugin.messages().actionBar(player, "splatter.protected");
+                return;
+            }
             for (ItemFrame part : frames) {
                 part.setItem(null, false);
                 part.setVisible(true);

@@ -12,10 +12,22 @@ import java.util.UUID;
 /** Map items that did not fit in a player's inventory, retrievable with /maptool getremaining. */
 public final class PendingItems {
 
+    /**
+     * Most items kept for one player. Without a limit, a player getting maps over and over with a full inventory
+     * could slowly fill the server's memory; the items are only copies, so a map can always be got again.
+     */
+    public static final int MAX_PER_PLAYER = 100;
+
     private final Map<UUID, Deque<ItemStack>> pending = new HashMap<>();
 
-    public void add(UUID player, ItemStack item) {
-        pending.computeIfAbsent(player, id -> new ArrayDeque<>()).add(item);
+    /** Keeps an item for later; returns false, keeping nothing, when {@link #MAX_PER_PLAYER} items already wait. */
+    public boolean add(UUID player, ItemStack item) {
+        Deque<ItemStack> queue = pending.computeIfAbsent(player, id -> new ArrayDeque<>());
+        if (queue.size() >= MAX_PER_PLAYER) {
+            return false;
+        }
+        queue.add(item);
+        return true;
     }
 
     public int size(UUID player) {

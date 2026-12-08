@@ -94,6 +94,33 @@ class ImageDownloaderTest {
     }
 
     @Test
+    void checksTheWhitelistAfterEveryRedirect() throws Exception {
+        String[] elsewhere = new String[1];
+        try (LocalServer server = new LocalServer((path, out) -> {
+            if (path.startsWith("/to-")) {
+                String target = path.equals("/to-same-website") ? "/picture.png" : elsewhere[0];
+                send(out, "HTTP/1.1 302 Found\r\nLocation: " + target + "\r\nContent-Length: 0\r\n"
+                        + "Connection: close\r\n\r\n");
+            } else {
+                send(out, "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello");
+            }
+        })) {
+            // The same server under a name that is not on the list.
+            elsewhere[0] = server.url("/picture.png").replace("127.0.0.1", "localhost");
+            assertArrayEquals("hello".getBytes(StandardCharsets.US_ASCII),
+                    ImageDownloader.download(whitelisted(server.url("/to-same-website"))));
+            RenderException ex = assertThrows(RenderException.class,
+                    () -> ImageDownloader.download(whitelisted(server.url("/to-elsewhere"))));
+            assertEquals("error.untrusted-host", ex.getKey());
+        }
+    }
+
+    /** A download from the local server that only 127.0.0.1 may serve. */
+    private static ImageDownloader.Request whitelisted(String url) {
+        return new ImageDownloader.Request(url, 5000, 1024, false, "test", List.of("127.0.0.1"), true);
+    }
+
+    @Test
     void stopsDownloadsBiggerThanTheLimit() throws Exception {
         // Without a Content-Length header the size is checked while reading.
         try (LocalServer server = new LocalServer((path, out) -> {

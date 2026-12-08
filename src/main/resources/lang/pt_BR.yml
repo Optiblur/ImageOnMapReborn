@@ -13,6 +13,7 @@ general:
   usage: "&cComo usar: &f{0}"
   no-longer-allowed: "&cSuas permissões mudaram, esta ação não está mais disponível."
   inventory-overflow: "&eSeu inventário está cheio, então alguns mapas estão esperando por você. Use &f/maptool getremaining&e para pegá-los."
+  pending-full: "&cJá há mapas demais esperando por você, então os mais novos não foram guardados. Pegue os que estão esperando com &f/maptool getremaining&c e depois pegue o resto de novo."
   internal-error: "&cAlgo deu errado no servidor, os detalhes estão no console."
 
 map:
@@ -43,6 +44,7 @@ item:
 
 render:
   busy: "&cEspere, sua imagem anterior ainda está sendo processada."
+  cooldown: "&cEspere {0} s antes de criar outra imagem."
   started: "&2Preparando sua imagem..."
   finished: "&2Sua imagem está pronta!"
   failed: "&cNão foi possível criar o mapa: {0}"
@@ -87,6 +89,7 @@ error:
 splatter:
   no-permission: "&cVocê não pode pendurar pôsteres."
   not-enough-space: "&cEste pôster precisa de {0} × {1} molduras vazias aqui."
+  protected: "&cAlgumas destas molduras estão em uma área onde você não pode construir."
 
 update:
   available: "&eSaiu uma nova versão do ImageOnMapReborn: &f{0}&e (este servidor tem a &f{1}&e)."

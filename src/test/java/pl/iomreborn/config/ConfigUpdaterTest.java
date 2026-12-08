@@ -61,7 +61,8 @@ class ConfigUpdaterTest {
         List<String> added = new ArrayList<>();
         String extra = ConfigUpdater.missingOptions(bundled(), key -> old.contains(key, true), added);
         assertEquals(List.of("limit-map-size-x", "limit-map-size-y", "save-full-image", "max-image-pixels",
-                "dithering", "animated-gifs", "protect-item-frames", "check-for-updates"), added);
+                "render-cooldown-seconds", "dithering", "animated-gifs", "protect-item-frames", "check-for-updates"),
+                added);
 
         YamlConfiguration updated = new YamlConfiguration();
         updated.loadFromString(OLD_CONFIG + extra);
@@ -72,6 +73,7 @@ class ConfigUpdaterTest {
         assertEquals("floyd-steinberg", updated.getString("dithering"));
         assertEquals(10, updated.getInt("animated-gifs.max-fps"));
         assertEquals(true, updated.getBoolean("check-for-updates"));
+        assertEquals(5, updated.getInt("render-cooldown-seconds"));
 
         List<String> again = new ArrayList<>();
         assertEquals("", ConfigUpdater.missingOptions(bundled(), key -> updated.contains(key, true), again));
@@ -125,7 +127,7 @@ class ConfigUpdaterTest {
         // Then the new options are added, and the result has the same comments as a new file.
         List<String> added = new ArrayList<>();
         String upgraded = translated + ConfigUpdater.missingOptions(bundled, key -> after.contains(key, true), added);
-        assertEquals(List.of("dithering", "animated-gifs", "check-for-updates"), added);
+        assertEquals(List.of("render-cooldown-seconds", "dithering", "animated-gifs", "check-for-updates"), added);
         assertTrue(!hasPolishLetters(upgraded));
         YamlConfiguration result = new YamlConfiguration();
         result.loadFromString(upgraded);

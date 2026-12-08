@@ -15,6 +15,7 @@ import pl.iomreborn.map.MapManager;
 import pl.iomreborn.map.PosterMap;
 import pl.iomreborn.map.SingleMap;
 import pl.iomreborn.storage.ImageStorage;
+import pl.iomreborn.util.Cooldowns;
 import pl.iomreborn.util.Tasks;
 import pl.iomreborn.util.Text;
 
@@ -54,6 +55,7 @@ public final class RenderService {
 
     private final ImageOnMapReborn plugin;
     private final Set<UUID> busy = new HashSet<>();
+    private final Cooldowns cooldowns = new Cooldowns();
     private final Map<UUID, BukkitTask> actionBars = new HashMap<>();
 
     public RenderService(ImageOnMapReborn plugin) {
@@ -117,6 +119,9 @@ public final class RenderService {
             plugin.messages().send(player, "render.busy");
             return;
         }
+        if (mustWait(player)) {
+            return;
+        }
         LimitContext limits = LimitContext.of(player);
         PluginConfig config = plugin.settings();
         Source picture;
@@ -165,6 +170,9 @@ public final class RenderService {
             plugin.messages().send(sender, "render.busy");
             return;
         }
+        if (sender instanceof Player player && mustWait(player)) {
+            return;
+        }
         PluginConfig config = plugin.settings();
         Source picture;
         try {
@@ -208,6 +216,16 @@ public final class RenderService {
             Prepared result = prepared;
             Tasks.sync(() -> finishUpdate(requester, map, mapIds, result, notes));
         });
+    }
+
+    /** Tells the player to wait when their last picture was made less than render-cooldown-seconds ago. */
+    private boolean mustWait(Player player) {
+        long seconds = cooldowns.remainingSeconds(player.getUniqueId());
+        if (seconds == 0 || Perm.BYPASS_COOLDOWN.has(player)) {
+            return false;
+        }
+        plugin.messages().send(player, "render.cooldown", seconds);
+        return true;
     }
 
     private static AnimationPolicy animationPolicy(CommandSender sender, PluginConfig config) {
@@ -471,10 +489,12 @@ public final class RenderService {
         }
     }
 
+    /** The work is over: the player may ask again once render-cooldown-seconds have passed. */
     private void release(Requester requester) {
         if (requester.playerId() != null) {
             busy.remove(requester.playerId());
             stopActionBar(requester.playerId());
+            cooldowns.start(requester.playerId(), plugin.settings().renderCooldownSeconds());
         }
     }
 
@@ -638,5 +658,6 @@ public final class RenderService {
         }
         actionBars.clear();
         busy.clear();
+        cooldowns.clear();
     }
 }
