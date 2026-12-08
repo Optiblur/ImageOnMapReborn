@@ -4,6 +4,14 @@
 
 [![Dostępne na SpigotMC](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/available/spigot_vector.svg)](https://www.spigotmc.org/resources/imageonmapreborn.139800/)
 
+[![Najnowsza wersja](https://img.shields.io/github/v/release/Optiblur/ImageOnMapReborn?label=najnowsza%20wersja)](https://github.com/Optiblur/ImageOnMapReborn/releases/latest)
+[![Pobrania z SpigotMC](https://img.shields.io/spiget/downloads/139800?label=pobrania%20SpigotMC&color=orange)](https://www.spigotmc.org/resources/imageonmapreborn.139800/)
+[![Pobrania z GitHuba](https://img.shields.io/github/downloads/Optiblur/ImageOnMapReborn/total?label=pobrania%20GitHub)](https://github.com/Optiblur/ImageOnMapReborn/releases)
+[![Ocena](https://img.shields.io/spiget/rating/139800?label=ocena)](https://www.spigotmc.org/resources/imageonmapreborn.139800/reviews)
+[![Minecraft](https://img.shields.io/spiget/tested-versions/139800?label=Minecraft)](https://www.spigotmc.org/resources/imageonmapreborn.139800/)
+[![Build](https://img.shields.io/github/actions/workflow/status/Optiblur/ImageOnMapReborn/build.yml?branch=main&label=build)](https://github.com/Optiblur/ImageOnMapReborn/actions/workflows/build.yml)
+[![Licencja](https://img.shields.io/github/license/Optiblur/ImageOnMapReborn?label=licencja)](LICENSE)
+
 Plugin do Minecrafta, który wczytuje obrazek z internetu na mapy – napisany od nowa,
 **nieoficjalny następca ImageOnMap** (nierozwijanego od 2021 roku). Ma te same funkcje, te same
 komendy i te same uprawnienia, a przy pierwszym starcie **sam przenosi wszystkie mapy ze starego

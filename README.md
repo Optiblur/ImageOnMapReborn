@@ -4,6 +4,14 @@
 
 [![Available on SpigotMC](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3/assets/cozy/available/spigot_vector.svg)](https://www.spigotmc.org/resources/imageonmapreborn.139800/)
 
+[![Latest release](https://img.shields.io/github/v/release/Optiblur/ImageOnMapReborn?label=latest%20release)](https://github.com/Optiblur/ImageOnMapReborn/releases/latest)
+[![SpigotMC downloads](https://img.shields.io/spiget/downloads/139800?label=SpigotMC%20downloads&color=orange)](https://www.spigotmc.org/resources/imageonmapreborn.139800/)
+[![GitHub downloads](https://img.shields.io/github/downloads/Optiblur/ImageOnMapReborn/total?label=GitHub%20downloads)](https://github.com/Optiblur/ImageOnMapReborn/releases)
+[![Rating](https://img.shields.io/spiget/rating/139800?label=rating)](https://www.spigotmc.org/resources/imageonmapreborn.139800/reviews)
+[![Minecraft](https://img.shields.io/spiget/tested-versions/139800?label=Minecraft)](https://www.spigotmc.org/resources/imageonmapreborn.139800/)
+[![Build](https://img.shields.io/github/actions/workflow/status/Optiblur/ImageOnMapReborn/build.yml?branch=main&label=build)](https://github.com/Optiblur/ImageOnMapReborn/actions/workflows/build.yml)
+[![License](https://img.shields.io/github/license/Optiblur/ImageOnMapReborn?label=license)](LICENSE)
+
 A Minecraft plugin that puts pictures from the Internet onto maps – a from-scratch, **unofficial
 successor of ImageOnMap** (which has not been updated since 2021). It has the same features, the same
 commands and the same permissions, and on its first start it **moves every map of the old plugin over
