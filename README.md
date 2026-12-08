@@ -22,6 +22,19 @@ be created again.
 The ready-to-use `.jar` is on [SpigotMC](https://www.spigotmc.org/resources/imageonmapreborn.139800/) and in the **Releases** tab; you can also build it yourself (see
 [Building from source](#building-from-source)).
 
+### New in 1.2.3
+
+A security update, recommended for every server:
+- **Posters respect protected areas** – hanging a poster could fill empty item frames in an area where the
+  player may not build (e.g. a WorldGuard region or a GriefPrevention claim), and taking one down could empty
+  them. The protection plugins are now asked about every item frame of the poster, not only the clicked one.
+- **The website whitelist also covers redirects** – a link to an allowed website that redirects to another
+  one is refused.
+- **At most 100 maps wait for `/maptool getremaining`** for each player, so getting maps with a full inventory
+  can no longer fill the server's memory.
+- **`render-cooldown-seconds`** – a player waits 5 seconds after a picture is made before making the next one
+  (`0` turns it off, OPs never wait).
+
 ### New in 1.2.2
 
 - **Five new languages** – German, Spanish, French, Portuguese (Brazil) and Russian, besides English and
@@ -115,7 +128,7 @@ copying `maps/` and `images/` back.
 > If the old plugin is still installed, ImageOnMapReborn prints a big warning in the console – both
 > plugins should not run at the same time.
 
-### Updating ImageOnMapReborn (e.g. 1.2.1 → 1.2.2)
+### Updating ImageOnMapReborn (e.g. 1.2.2 → 1.2.3)
 
 Stop the server, replace the old `ImageOnMapReborn-x.x.x.jar` with the new one and start the server. That's
 all: maps, settings and translations stay. New options are added at the end of `config.yml` (the console
@@ -170,6 +183,8 @@ A poster is given as one shiny "Poster" item (called a splatter map in ImageOnMa
 frames (on a wall, a floor or a ceiling) and right-click the **bottom-left** frame with it – the whole
 poster is hung at once. On floors and ceilings the picture is rotated so it reads correctly from where
 you stand. **Sneak and hit** any piece of the poster to take it all down and get the poster item back.
+Protection plugins (WorldGuard, GriefPrevention...) are asked about every frame of the poster: if the player
+may not build at one of them, nothing is changed.
 
 Item frames holding pictures are protected from mobs, arrows and explosions – only players can take a
 map down.
@@ -240,6 +255,7 @@ permissions (`…other`), `give` and the administrative ones are for OPs only.
 | `imageonmap.bypasssize` | OP | Ignores `limit-map-size-x/y` |
 | `imageonmap.bypassmaplimit` | OP | Ignores `map-player-limit` and `imageonmap.maplimit.<n>` |
 | `imageonmap.bypassimagelimit` | OP | Ignores `imageonmap.imagelimit.<n>` |
+| `imageonmap.bypasscooldown` | OP | Ignores `render-cooldown-seconds` (new) |
 | `imageonmap.maplimit.<n>` | – | At most `<n>` Minecraft maps per player (the highest value wins) |
 | `imageonmap.imagelimit.<n>` | – | At most `<n>` pictures per player |
 
@@ -259,6 +275,7 @@ permissions (`…other`), `give` and the administrative ones are for OPs only.
 | `download.max-size-mb` | `25` | Maximum size of a downloaded file |
 | `download.block-private-addresses` | `true` | Blocks links to local networks (protects the server) |
 | `max-image-pixels` | `16000000` | Protects the server's RAM from gigantic pictures (16 000 000 ≈ 4000 × 4000 px) |
+| `render-cooldown-seconds` | `5` | Seconds a player waits after a picture before making the next one (0 = no waiting) |
 | `smooth-scaling` | `true` | Smooth downscaling of photos (`false` = like the old plugin) |
 | `dithering` | `floyd-steinberg` | `floyd-steinberg`, `ordered` or `none` – see [Picture quality](#picture-quality-dithering) |
 | `animated-gifs.enabled` | `true` | Animated GIFs play on maps (`false` = only the first frame) |

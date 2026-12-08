@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.2.3 – Posters respect protected areas
+
+A security update: the first and the third problem below could be caused by any player with the default
+permissions, so updating is recommended for every server.
+
+### Fixed
+- **Posters and protected areas**: only the item frame a player clicked (or hit) went through protection
+  plugins such as WorldGuard or GriefPrevention. Hanging a poster filled all the other empty frames it needed,
+  also those in an area where the player may not build – so a player could put pictures, and invisible item
+  frames, on someone else's wall – and taking a poster down (sneak + hit) emptied them in such an area too. The
+  protection plugins are now asked about every frame of the poster, with the same events a click or a hit on
+  it would cause; if one frame is protected, nothing is changed and the player is told why.
+- **Website whitelist**: `images-hostnames-whitelist` was only checked for the link itself, so a link to an
+  allowed website that redirected somewhere else got around the list. Every redirect is checked now, before
+  connecting. (This matters only on servers that use the list and took `imageonmap.bypasswhitelist` away.)
+- **Maps waiting for `/maptool getremaining`**: maps that did not fit in a full inventory were kept without
+  any limit until a restart, so a player getting maps over and over (for example with a macro in `/maps`)
+  could slowly fill the server's memory. At most 100 maps wait for each player now; when more cannot be
+  kept, the player is told (a map can always be got again).
+
+### Added
+- **`render-cooldown-seconds`** (default `5`): how long a player waits after a picture is made (`/tomap`,
+  `/maptool update`) before making the next one, so a single player cannot keep the threads that make
+  pictures busy all the time. `0` turns it off; players with the new `imageonmap.bypasscooldown` permission
+  (OPs by default) never wait. Existing `config.yml` files get the option, with its comment, by themselves.
+
 ## 1.2.2 – Five new languages
 
 ### Added

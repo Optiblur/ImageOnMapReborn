@@ -22,6 +22,19 @@ tworzyć od nowa.
 Gotowy plik `.jar` jest na [SpigotMC](https://www.spigotmc.org/resources/imageonmapreborn.139800/) i w zakładce **Releases**; można też zbudować go samemu (sekcja
 [Budowanie ze źródeł](#budowanie-ze-źródeł)).
 
+### Nowości w 1.2.3
+
+Aktualizacja bezpieczeństwa, zalecana dla każdego serwera:
+- **Plakaty szanują chronione tereny** – wieszanie plakatu mogło wypełnić puste ramki na terenie, na którym
+  gracz nie może budować (np. w regionie WorldGuard albo na działce GriefPrevention), a zdejmowanie plakatu –
+  opróżnić takie ramki. Teraz pluginy ochrony są pytane o każdą ramkę plakatu, a nie tylko o klikniętą.
+- **Lista dozwolonych stron obejmuje też przekierowania** – link do dozwolonej strony, który przekierowuje na
+  inną, jest odrzucany.
+- **Na `/maptool getremaining` czeka najwyżej 100 map** na gracza, więc branie map przy pełnym ekwipunku nie
+  zapcha już pamięci serwera.
+- **`render-cooldown-seconds`** – po zrobieniu obrazu gracz czeka 5 sekund, zanim zrobi następny (`0`
+  wyłącza czekanie, OP-y nigdy nie czekają).
+
 ### Nowości w 1.2.2
 
 - **Pięć nowych języków** – niemiecki, hiszpański, francuski, portugalski (Brazylia) i rosyjski, oprócz
@@ -115,7 +128,7 @@ pluginu, kopiując `maps/` i `images/` z powrotem.
 > Jeśli stary plugin jest nadal zainstalowany, ImageOnMapReborn wypisze w konsoli duże ostrzeżenie –
 > oba pluginy nie powinny działać jednocześnie.
 
-### Aktualizacja ImageOnMapReborn (np. 1.2.1 → 1.2.2)
+### Aktualizacja ImageOnMapReborn (np. 1.2.2 → 1.2.3)
 
 Wyłącz serwer, podmień stary plik `ImageOnMapReborn-x.x.x.jar` na nowy i włącz serwer. To wszystko: mapy,
 ustawienia i tłumaczenia zostają. Nowe opcje są dopisywane na końcu `config.yml` (konsola wypisze, które),
@@ -171,6 +184,8 @@ Plakat dostaje się jako jeden błyszczący przedmiot „Plakat” (w ImageOnMap
 Powieś puste ramki (na ścianie, podłodze albo suficie) i kliknij nim **lewą dolną** ramkę – cały
 plakat zawiśnie naraz. Na podłodze i suficie obraz jest obrócony tak, żeby czytał się poprawnie z miejsca, w którym
 stoisz. **Kucnij i uderz** dowolną część plakatu, żeby zdjąć go w całości i odzyskać mapę splatter.
+Pluginy ochrony terenu (WorldGuard, GriefPrevention...) są pytane o każdą ramkę plakatu: jeśli przy którejś
+gracz nie może budować, nic się nie zmienia.
 
 Ramki z obrazami są chronione przed mobami, strzałami i wybuchami – zdjąć mapę może tylko gracz.
 
@@ -240,6 +255,7 @@ uprawnienia moderatorskie (`…other`), `give` i administracyjne – tylko OP.
 | `imageonmap.bypasssize` | OP | Ignoruje `limit-map-size-x/y` |
 | `imageonmap.bypassmaplimit` | OP | Ignoruje `map-player-limit` i `imageonmap.maplimit.<n>` |
 | `imageonmap.bypassimagelimit` | OP | Ignoruje `imageonmap.imagelimit.<n>` |
+| `imageonmap.bypasscooldown` | OP | Ignoruje `render-cooldown-seconds` (nowe) |
 | `imageonmap.maplimit.<n>` | – | Maksymalnie `<n>` map Minecrafta na gracza (najwyższa wartość wygrywa) |
 | `imageonmap.imagelimit.<n>` | – | Maksymalnie `<n>` obrazów na gracza |
 
@@ -259,6 +275,7 @@ uprawnienia moderatorskie (`…other`), `give` i administracyjne – tylko OP.
 | `download.max-size-mb` | `25` | Maks. rozmiar pobieranego pliku |
 | `download.block-private-addresses` | `true` | Blokuje linki do sieci lokalnej (ochrona serwera) |
 | `max-image-pixels` | `16000000` | Ochrona pamięci RAM przed gigantycznymi obrazami (16 000 000 ≈ 4000 × 4000 px) |
+| `render-cooldown-seconds` | `5` | Ile sekund gracz czeka po zrobieniu obrazu, zanim zrobi następny (0 = bez czekania) |
 | `smooth-scaling` | `true` | Płynne zmniejszanie zdjęć (`false` = jak w starym pluginie) |
 | `dithering` | `floyd-steinberg` | `floyd-steinberg`, `ordered` albo `none` – zobacz [Jakość obrazu](#jakość-obrazu-dithering) |
 | `animated-gifs.enabled` | `true` | Animowane GIF-y odtwarzają się na mapach (`false` = tylko pierwsza klatka) |
