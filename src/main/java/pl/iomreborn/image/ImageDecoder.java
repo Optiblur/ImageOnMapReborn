@@ -3,6 +3,7 @@ package pl.iomreborn.image;
 import com.twelvemonkeys.imageio.plugins.webp.WebPImageReaderSpi;
 
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 import javax.imageio.stream.MemoryCacheImageInputStream;
@@ -32,6 +33,11 @@ public final class ImageDecoder {
      * sure that those are safe: a TIFF of a few bytes can make it reserve gigabytes of memory.
      */
     private static final Set<String> FORMATS = Set.of("png", "jpeg", "jpg", "gif", "bmp");
+    /**
+     * A JPEG can be sent in several scans, each making it a bit sharper, and each takes time for every pixel. Ordinary
+     * files have at most 14; of a file with thousands only the first ones are used.
+     */
+    static final int MAX_SCANS = 30;
     /** Types of the parts of a WebP: "VP8X", "VP8 ", "ANMF" and "ICCP", read as little-endian numbers. */
     private static final int WEBP_EXTENDED = 0x58385056;
     private static final int WEBP_PICTURE = 0x20385056;
@@ -55,7 +61,14 @@ public final class ImageDecoder {
                     checkPicturesInWebP(file, 20 + (file.getInt(16) & 0xFFFFFFFFL), data.length, false, sizeCheck);
                 }
                 ImageReader reader = new WebPImageReaderSpi().createReaderInstance(null);
-                return read(reader, data, sizeCheck);
+                try {
+                    return read(reader, data, sizeCheck);
+                } catch (IOException | RuntimeException ex) {
+                    throw new RenderException("error.damaged-image");
+                }
+            }
+            if (GifDecoder.isGif(data)) {
+                data = GifDecoder.withoutTexts(data);
             }
             if (isWrapperBmp(data)) {
                 throw new RenderException("error.not-an-image");
@@ -87,7 +100,9 @@ public final class ImageDecoder {
                 throw new RenderException("error.not-an-image");
             }
             sizeCheck.check(width, height);
-            BufferedImage image = reader.read(0);
+            ImageReadParam param = reader.getDefaultReadParam();
+            param.setSourceProgressivePasses(0, MAX_SCANS);
+            BufferedImage image = reader.read(0, param);
             if (image == null) {
                 throw new RenderException("error.not-an-image");
             }

@@ -32,19 +32,51 @@ public final class MapColors {
     /**
      * Mixing plans of the colors already seen by ordered dithering. Plans only depend on the color, so one cache
      * can serve all frames of an animation. Not thread-safe: one per job.
+     * <p>
+     * An animation can have a new color in every pixel of every frame, and a plan takes 16 times as long as a pixel
+     * without dithering. So once an animation has had very many colors, new ones are rounded a little and share their
+     * plans. Colors seen before keep theirs: the still parts of the picture do not flicker.
      */
     public static final class PatternCache {
         private static final int MAX_ENTRIES = 1 << 18;
+
+        private final int maxEntries;
         private final Map<Integer, byte[]> plans = new HashMap<>();
+        /** Plans of the rounded colors, 32 steps per channel. Null for a still picture: its colors are always exact. */
+        private final byte[][] rounded;
+
+        /** For the frames of one animation. */
+        public PatternCache() {
+            this(MAX_ENTRIES, true);
+        }
+
+        PatternCache(int maxEntries, boolean animation) {
+            this.maxEntries = maxEntries;
+            this.rounded = animation ? new byte[1 << 15][] : null;
+        }
 
         byte[] plan(int rgb) {
             byte[] plan = plans.get(rgb);
             if (plan == null) {
-                if (plans.size() >= MAX_ENTRIES) {
+                if (plans.size() >= maxEntries) {
+                    if (rounded != null) {
+                        return roundedPlan(rgb);
+                    }
                     plans.clear();
                 }
                 plan = mixingPlan(rgb);
                 plans.put(rgb, plan);
+            }
+            return plan;
+        }
+
+        private byte[] roundedPlan(int rgb) {
+            int index = (rgb >> 19 & 31) << 10 | (rgb >> 11 & 31) << 5 | rgb >> 3 & 31;
+            byte[] plan = rounded[index];
+            if (plan == null) {
+                // The middle of the 8 values that are rounded to the same one.
+                plan = mixingPlan(rgb & 0xF8F8F8 | 0x040404);
+                rounded[index] = plan;
             }
             return plan;
         }
@@ -122,7 +154,7 @@ public final class MapColors {
         int width = image.getWidth();
         int height = image.getHeight();
         int[] argb = image.getRGB(0, 0, width, height, null, 0, width);
-        PatternCache plans = cache != null ? cache : new PatternCache();
+        PatternCache plans = cache != null ? cache : new PatternCache(PatternCache.MAX_ENTRIES, false);
         try {
             return quantize(argb, width, height, dithering, plans);
         } catch (IllegalStateException ex) {

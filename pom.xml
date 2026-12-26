@@ -123,6 +123,14 @@
                                 </relocation>
                             </relocations>
                             <filters>
+                                <!-- The plugin has changed copies of these two classes in src/main/java/com/twelvemonkeys -->
+                                <filter>
+                                    <artifact>com.twelvemonkeys.imageio:imageio-webp</artifact>
+                                    <excludes>
+                                        <exclude>com/twelvemonkeys/imageio/plugins/webp/LSBBitReader.class</exclude>
+                                        <exclude>com/twelvemonkeys/imageio/plugins/webp/lossless/VP8LDecoder.class</exclude>
+                                    </excludes>
+                                </filter>
                                 <filter>
                                     <artifact>*:*</artifact>
                                     <excludes>

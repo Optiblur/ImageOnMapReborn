@@ -78,7 +78,7 @@ public final class GifDecoder implements AutoCloseable {
             return null;
         }
         ImageReader reader = readers.next();
-        ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(data));
+        ImageInputStream input = new MemoryCacheImageInputStream(new ByteArrayInputStream(withoutTexts(data)));
         boolean keep = false;
         try {
             reader.setInput(input, false, false);
@@ -131,6 +131,73 @@ public final class GifDecoder implements AutoCloseable {
                 input.close();
             }
         }
+    }
+
+    /**
+     * A GIF without its comments and other texts. Nobody ever sees them, but some versions of Java copy everything they
+     * have read so far for every 255 bytes of a text, so a long one takes them minutes. The pictures, and how each of
+     * them is shown, stay as they are.
+     */
+    static byte[] withoutTexts(byte[] data) {
+        byte[] out = new byte[copyWithoutTexts(data, null)];
+        copyWithoutTexts(data, out);
+        return out;
+    }
+
+    /**
+     * Goes through the blocks of a GIF and copies all but the texts. Stops looking at the first thing that is not a
+     * block, like Java does, and copies the rest.
+     *
+     * @param out where to, or null to only measure
+     * @return the number of bytes that stay
+     */
+    private static int copyWithoutTexts(byte[] data, byte[] out) {
+        int at = data.length < 13 ? data.length : Math.min(13 + colorTable(data[10]), data.length);
+        int length = copy(data, 0, at, out, 0);
+        while (at < data.length && (data[at] == 0x2C || data[at] == 0x21)) {
+            int block = at;
+            if (data[at] == 0x2C) {
+                // A picture: 9 bytes about it, maybe its own colors, one more byte, then the pixels.
+                at = afterPieces(data, at + 11 + (at + 9 < data.length ? colorTable(data[at + 9]) : 0));
+                length += copy(data, block, at, out, length);
+            } else if (at + 7 < data.length && (data[at + 1] & 0xFF) == 0xF9) {
+                // How to show the next picture. Java reads 4 bytes whatever length is written there, so a false one
+                // could make Java find a comment where this method sees a picture. The copy gets the true length.
+                at += 8;
+                length += copy(data, block, at, out, length);
+                if (out != null) {
+                    out[length - 6] = 4;
+                    out[length - 1] = 0;
+                }
+            } else {
+                // Texts. Two kinds of them, from programs (0xFF) and to be drawn (0x01), start with a piece that Java
+                // always reads, so a length of 0 there does not end them yet.
+                int kind = at + 2 < data.length ? data[at + 1] & 0xFF : 0;
+                int start = kind == 0xFF || kind == 0x01 ? 1 + (data[at + 2] & 0xFF) : 0;
+                at = afterPieces(data, at + 2 + start);
+            }
+        }
+        return length + copy(data, at, data.length, out, length);
+    }
+
+    /** The contents of a block come in pieces: a length, then so many bytes. A length of 0 ends them. */
+    private static int afterPieces(byte[] data, int at) {
+        while (at < data.length && data[at] != 0) {
+            at += 1 + (data[at] & 0xFF);
+        }
+        return Math.min(at + 1, data.length);
+    }
+
+    private static int copy(byte[] data, int from, int to, byte[] out, int position) {
+        if (out != null) {
+            System.arraycopy(data, from, out, position, to - from);
+        }
+        return to - from;
+    }
+
+    /** Length of the color table that the flags of a GIF or of one of its pictures announce. */
+    private static int colorTable(byte flags) {
+        return (flags & 0x80) == 0 ? 0 : 3 * (2 << (flags & 7));
     }
 
     /** Fallback for broken files: counts the frames that can be located one by one. */

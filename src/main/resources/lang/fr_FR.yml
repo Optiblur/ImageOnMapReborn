@@ -69,6 +69,7 @@ error:
   timeout: "le site a mis trop de temps à répondre."
   download-failed: "le téléchargement n'a pas fonctionné ({0})."
   not-an-image: "le lien ne mène pas à une image PNG, JPEG, GIF, BMP ou WebP."
+  damaged-image: "cette image est abîmée ou enregistrée d'une façon inhabituelle. Enregistre-la de nouveau en PNG ou JPEG et essaie avec le nouveau fichier."
   imgur-gallery: "les albums et galeries Imgur ne peuvent pas être utilisés. Ouvre l'image, fais un clic droit dessus et copie l'adresse de l'image."
   image-too-wide: "l'image est plus large que les {0} px autorisés."
   image-too-tall: "l'image est plus haute que les {0} px autorisés."
