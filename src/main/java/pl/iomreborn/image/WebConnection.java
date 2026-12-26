@@ -53,6 +53,8 @@ final class WebConnection {
     }
 
     private final InputStream in;
+    /** One for all pieces of a file: a website may cut it into millions of them. */
+    private final byte[] copyBuffer = new byte[16 * 1024];
     private final Map<String, String> headers = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private int status;
     private String reason;
@@ -194,9 +196,8 @@ final class WebConnection {
         if (count > maxBytes - out.size()) {
             throw new TooLargeException();
         }
-        byte[] buffer = new byte[16 * 1024];
         while (left > 0) {
-            int read = in.read(buffer, 0, (int) Math.min(buffer.length, left));
+            int read = in.read(copyBuffer, 0, (int) Math.min(copyBuffer.length, left));
             if (read == -1) {
                 if (count < 0) {
                     return;
@@ -206,7 +207,7 @@ final class WebConnection {
             if (read > maxBytes - out.size()) {
                 throw new TooLargeException();
             }
-            out.write(buffer, 0, read);
+            out.write(copyBuffer, 0, read);
             left -= read;
         }
     }
