@@ -164,6 +164,14 @@ public final class ImageDecoder {
         return header.getInt(14) >= 40 && (compression == 4 || compression == 5);
     }
 
+    /**
+     * Whether a picture may be a photo saved as WebP, which takes far more memory to read than others. The name of the
+     * first part of the file tells: with "VP8L" it is a WebP without loss, "VP8 " is a photo and "VP8X" can be both.
+     */
+    static boolean mayBeWebPPhoto(byte[] data) {
+        return isWebP(data) && data.length > 15 && data[15] != 'L';
+    }
+
     static boolean isWebP(byte[] data) {
         return data.length >= 12
                 && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'

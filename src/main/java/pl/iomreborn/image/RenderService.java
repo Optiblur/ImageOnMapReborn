@@ -34,6 +34,7 @@ import java.util.UUID;
 import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Function;
 import java.util.logging.Level;
 
@@ -47,6 +48,14 @@ public final class RenderService {
     /** Animated GIFs with more pixels per frame are only used as a still picture (memory needed per frame). */
     static final long ANIMATION_MAX_PIXELS = 4_000_000L;
     /**
+     * Memory a picture takes for every pixel while its maps are made, in bytes (measured). A photo saved as WebP needs
+     * the most, as its reader keeps an object for every 4 x 4 pixels.
+     */
+    private static final int PIXEL_MEMORY = 16;
+    private static final int WEBP_PHOTO_PIXEL_MEMORY = 28;
+    /** A picture may take this much on every server: enough for 4K (up to 4096 x 2304 px) in any format. */
+    private static final long LEAST_MEMORY = 256L * 1024 * 1024;
+    /**
      * Animated GIFs that need more work than this to go through all their frames ({@link GifDecoder#decodingWork()})
      * are only used as a still picture: about 125 frames of 2000 x 2000 px, or 2000 frames of 500 x 500 px, a few
      * seconds of work. Without it, a GIF within every other limit could keep a worker busy for half a minute.
@@ -57,6 +66,9 @@ public final class RenderService {
     private final Set<UUID> busy = new HashSet<>();
     private final Cooldowns cooldowns = new Cooldowns();
     private final Map<UUID, BukkitTask> actionBars = new HashMap<>();
+
+    /** Held while a big picture is made: two at once can take more memory than a small server has left. */
+    private final ReentrantLock bigPicture = new ReentrantLock();
 
     public RenderService(ImageOnMapReborn plugin) {
         this.plugin = plugin;
@@ -142,7 +154,10 @@ public final class RenderService {
 
         submit(requester, () -> {
             byte[] data = picture.read();
-            ImageDecoder.SizeCheck sizeCheck = (w, h) -> checkSourceSize(w, h, bypassSize, config);
+            ImageDecoder.SizeCheck sizeCheck = (w, h) -> {
+                checkSourceSize(w, h, bypassSize, config);
+                reserveMemory(data, w, h);
+            };
             List<Note> notes = new ArrayList<>();
             Prepared prepared = null;
             if (policy != AnimationPolicy.DISABLED && GifDecoder.isGif(data)) {
@@ -197,7 +212,10 @@ public final class RenderService {
         }
         submit(requester, () -> {
             byte[] data = picture.read();
-            ImageDecoder.SizeCheck sizeCheck = (w, h) -> checkSourceSize(w, h, bypassSize, config);
+            ImageDecoder.SizeCheck sizeCheck = (w, h) -> {
+                checkSourceSize(w, h, bypassSize, config);
+                reserveMemory(data, w, h);
+            };
             Function<BufferedImage, BufferedImage> resize = image -> ImageProcessing.resize(image,
                     columns * ImageProcessing.MAP_SIZE, rows * ImageProcessing.MAP_SIZE, scaling, config.smoothScaling());
             List<Note> notes = new ArrayList<>();
@@ -259,6 +277,38 @@ public final class RenderService {
         return new ImageDownloader.Request(url, config.downloadTimeoutSeconds() * 1000,
                 config.maxDownloadMegabytes() * 1024L * 1024L, config.blockPrivateAddresses(), config.userAgent(),
                 config.hostnamesWhitelist(), enforceWhitelist);
+    }
+
+    /** Memory it takes to make the maps of a picture, in bytes. */
+    static long memoryNeeded(boolean webPPhoto, int width, int height) {
+        return (long) width * height * (webPPhoto ? WEBP_PHOTO_PIXEL_MEMORY : PIXEL_MEMORY);
+    }
+
+    /** Most memory a picture may take on a server that has {@code all}; most of that is in use on a busy server. */
+    static long memoryForOnePicture(long all) {
+        return Math.max(all / 4, LEAST_MEMORY);
+    }
+
+    /**
+     * Refuses a picture that needs more memory than the server can spare, even if max-image-pixels allows its size.
+     * Big ones wait here until no other is being made; {@link #submit} lets the next one go on.
+     */
+    private void reserveMemory(byte[] data, int width, int height) throws RenderException {
+        long needed = memoryNeeded(ImageDecoder.mayBeWebPPhoto(data), width, height);
+        long most = memoryForOnePicture(Runtime.getRuntime().maxMemory());
+        if (needed > most) {
+            plugin.getLogger().warning("Refused a picture of " + width + " x " + height + " px: it needs about "
+                    + (needed >> 20) + " MB of memory, and on this server a picture may take " + (most >> 20) + " MB.");
+            throw new RenderException("error.image-too-big", width, height);
+        }
+        if (needed > most / 8 && !bigPicture.isHeldByCurrentThread()) {
+            try {
+                bigPicture.lockInterruptibly();
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw new RenderException("error.internal"); // the server is stopping
+            }
+        }
     }
 
     private static void checkSourceSize(int width, int height, boolean bypass, PluginConfig config)
@@ -482,6 +532,10 @@ public final class RenderService {
                 } catch (Throwable ex) {
                     plugin.getLogger().log(Level.WARNING, "Rendering an image failed", ex);
                     Tasks.sync(() -> fail(requester, new RenderException("error.internal")));
+                } finally {
+                    if (bigPicture.isHeldByCurrentThread()) {
+                        bigPicture.unlock();
+                    }
                 }
             });
         } catch (RejectedExecutionException ex) {
