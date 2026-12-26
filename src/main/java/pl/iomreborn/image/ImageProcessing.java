@@ -62,10 +62,17 @@ public final class ImageProcessing {
 
     private static BufferedImage place(BufferedImage source, int canvasWidth, int canvasHeight,
                                        int x, int y, int width, int height, boolean smooth) {
-        BufferedImage scaled = scale(source, width, height, smooth);
         BufferedImage canvas = new BufferedImage(canvasWidth, canvasHeight, BufferedImage.TYPE_INT_ARGB);
         Graphics2D graphics = canvas.createGraphics();
-        graphics.drawImage(scaled, x, y, null);
+        if (width >= source.getWidth() && height >= source.getHeight()) {
+            // Enlarged straight onto the canvas, which gives the same pixels as scale(). Only the part on the canvas
+            // is ever made: a line of 16000 x 1 px that has to cover one map would be 2048000 x 128 px as a whole.
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            graphics.drawImage(source, x, y, width, height, null);
+        } else {
+            graphics.drawImage(scale(source, width, height, smooth), x, y, null);
+        }
         graphics.dispose();
         return canvas;
     }

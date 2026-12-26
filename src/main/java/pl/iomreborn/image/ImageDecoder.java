@@ -9,7 +9,11 @@ import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Iterator;
+import java.util.Locale;
+import java.util.Set;
 
 /**
  * Decodes downloaded bytes into an image. PNG, JPEG, GIF (first frame) and BMP use the JDK readers,
@@ -23,6 +27,17 @@ public final class ImageDecoder {
         void check(int width, int height) throws RenderException;
     }
 
+    /**
+     * Formats accepted besides WebP. The JDK reads others too, and other plugins may add more to it, but nobody made
+     * sure that those are safe: a TIFF of a few bytes can make it reserve gigabytes of memory.
+     */
+    private static final Set<String> FORMATS = Set.of("png", "jpeg", "jpg", "gif", "bmp");
+    /** Types of the parts of a WebP: "VP8X", "VP8 ", "ANMF" and "ICCP", read as little-endian numbers. */
+    private static final int WEBP_EXTENDED = 0x58385056;
+    private static final int WEBP_PICTURE = 0x20385056;
+    private static final int WEBP_FRAME = 0x464D4E41;
+    private static final int WEBP_PROFILE = 0x50434349;
+
     private ImageDecoder() {
     }
 
@@ -32,15 +47,28 @@ public final class ImageDecoder {
         }
         try {
             if (isWebP(data)) {
+                ByteBuffer file = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+                if (data.length >= 20 && file.getInt(12) == WEBP_EXTENDED) {
+                    if (hasImpossibleProfile(file)) {
+                        throw new RenderException("error.not-an-image");
+                    }
+                    checkPicturesInWebP(file, 20 + (file.getInt(16) & 0xFFFFFFFFL), data.length, false, sizeCheck);
+                }
                 ImageReader reader = new WebPImageReaderSpi().createReaderInstance(null);
                 return read(reader, data, sizeCheck);
             }
+            if (isWrapperBmp(data)) {
+                throw new RenderException("error.not-an-image");
+            }
             try (ImageInputStream probe = new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {
                 Iterator<ImageReader> readers = ImageIO.getImageReaders(probe);
-                if (!readers.hasNext()) {
-                    throw new RenderException("error.not-an-image");
+                while (readers.hasNext()) {
+                    ImageReader reader = readers.next();
+                    if (FORMATS.contains(reader.getFormatName().toLowerCase(Locale.ROOT))) {
+                        return read(reader, data, sizeCheck);
+                    }
                 }
-                return read(readers.next(), data, sizeCheck);
+                throw new RenderException("error.not-an-image");
             }
         } catch (RenderException ex) {
             throw ex;
@@ -67,6 +95,58 @@ public final class ImageDecoder {
         } finally {
             reader.dispose();
         }
+    }
+
+    /**
+     * A picture inside a WebP has a size of its own, and the reader makes room for that one even if the header of the
+     * file claims a smaller size. So it has to pass the same check. This goes through the parts of the file exactly
+     * like the reader: a type and a length (4 bytes each), then the data, filled up to an even length.
+     */
+    private static void checkPicturesInWebP(ByteBuffer file, long from, long to, boolean inFrame, SizeCheck sizeCheck)
+            throws RenderException {
+        for (long part = from; part < to && part + 18 <= file.limit(); ) {
+            int at = (int) part;
+            int type = file.getInt(at);
+            long length = file.getInt(at + 4) & 0xFFFFFFFFL;
+            if (type == WEBP_PICTURE) {
+                sizeCheck.check(file.getShort(at + 14) & 0x3FFF, file.getShort(at + 16) & 0x3FFF);
+            } else if (type == WEBP_FRAME && !inFrame) {
+                // 16 bytes about the frame, then parts of its own.
+                checkPicturesInWebP(file, part + 24, part + 8 + length, true, sizeCheck);
+            }
+            part += 8 + length + (length & 1);
+        }
+    }
+
+    /**
+     * True when the color profile of a WebP claims to be longer than the whole file: the reader makes room for that
+     * length before it looks whether so much is there. Like the reader, this takes the first profile after the header,
+     * whatever comes before it.
+     */
+    private static boolean hasImpossibleProfile(ByteBuffer file) {
+        for (long part = 30; part + 12 <= file.limit(); ) {
+            int at = (int) part;
+            if (file.getInt(at) == WEBP_PROFILE) {
+                // The profile starts with its own length, written the other way round than the rest of a WebP.
+                return Integer.reverseBytes(file.getInt(at + 8)) > file.limit();
+            }
+            long length = file.getInt(at + 4) & 0xFFFFFFFFL;
+            part += 8 + length + (length & 1);
+        }
+        return false;
+    }
+
+    /**
+     * A BMP that only wraps a JPEG (compression 4) or a PNG (5), which is meant for printers. The JDK makes room for
+     * whatever length and size the wrapped picture claims.
+     */
+    private static boolean isWrapperBmp(byte[] data) {
+        if (data.length < 34 || data[0] != 'B' || data[1] != 'M') {
+            return false;
+        }
+        ByteBuffer header = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+        int compression = header.getInt(30);
+        return header.getInt(14) >= 40 && (compression == 4 || compression == 5);
     }
 
     static boolean isWebP(byte[] data) {
