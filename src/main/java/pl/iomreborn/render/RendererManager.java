@@ -187,6 +187,7 @@ public final class RendererManager implements Listener {
         if (content == null && renderer.claimLoad()) {
             load(renderer);
         }
+        renderer.applyPendingNow();
     }
 
     private ImageMapRenderer findOurRenderer(MapView view) {
@@ -256,6 +257,11 @@ public final class RendererManager implements Listener {
         } catch (RejectedExecutionException ignored) {
             // shutting down
         }
+    }
+
+    /** Whether nothing is lost when the frames of a map are forgotten: they are in its file, or the map was deleted. */
+    boolean mayForgetFrames(int mapId) {
+        return plugin.imageStorage().hasAnimation(mapId) || !maps().isManaged(mapId);
     }
 
     /** The frames of an animated map, or null if it is not animated (or its frame file is unreadable). */

@@ -8,6 +8,7 @@ import pl.iomreborn.ImageOnMapReborn;
 import pl.iomreborn.image.MapColors;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,6 +55,8 @@ public final class AnimationPlayer {
 
     private final ImageOnMapReborn plugin;
     private final Set<ImageMapRenderer> playing = new LinkedHashSet<>();
+    /** Renderers with frames of a map nobody looked at yet, and since when they have them. */
+    private final Map<ImageMapRenderer, Integer> unseen = new HashMap<>();
     private BukkitTask task;
     private int tick;
     private boolean pushing;
@@ -78,6 +81,7 @@ public final class AnimationPlayer {
             renderer.viewers.clear();
         }
         playing.clear();
+        unseen.clear();
     }
 
     /** Number of animations being played right now (frames in memory). */
@@ -98,8 +102,30 @@ public final class AnimationPlayer {
     /** A renderer switched to a still picture or was removed. */
     void stopped(ImageMapRenderer renderer) {
         playing.remove(renderer);
+        unseen.remove(renderer);
         renderer.viewers.clear();
         renderer.pushTick = -1;
+    }
+
+    /** A renderer got frames, but its map was never shown to anybody, so they cannot start playing yet. */
+    void unseen(ImageMapRenderer renderer) {
+        unseen.put(renderer, tick);
+    }
+
+    /** Drops the frames of maps nobody came to look at for a while, like those nobody looks at any more. */
+    private void forgetUnseen() {
+        unseen.entrySet().removeIf(entry -> {
+            ImageMapRenderer renderer = entry.getKey();
+            if (tick - entry.getValue() <= UNLOAD_TICKS) {
+                return false;
+            }
+            if (!plugin.rendererManager().mayForgetFrames(renderer.getMapId())) {
+                entry.setValue(tick);
+                return false;
+            }
+            renderer.unloadUnseen();
+            return true;
+        });
     }
 
     /** Called when the server renders a playing animation for a player (or while we push frames ourselves). */
@@ -131,6 +157,9 @@ public final class AnimationPlayer {
 
     private void tick() {
         tick++;
+        if (tick % 20 == 0) {
+            forgetUnseen();
+        }
         if (playing.isEmpty()) {
             return;
         }

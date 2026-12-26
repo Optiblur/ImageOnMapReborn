@@ -105,12 +105,27 @@ public final class ImageMapRenderer extends MapRenderer {
         }
     }
 
+    private synchronized boolean hasFramesWaiting() {
+        return pending instanceof Animation;
+    }
+
+    /** The same for frames that are still waiting for somebody to look at the map for the first time. */
+    synchronized void unloadUnseen() {
+        if (canvas == null && pending instanceof Animation) {
+            pending = null;
+            loadRequested = false;
+        }
+    }
+
     /**
      * Draws waiting content right away (main thread) instead of waiting for the next render, which the server
      * may delay for a few seconds for maps in item frames. Needs a canvas, so the map must have been rendered once.
      */
     void applyPendingNow() {
         if (canvas == null) {
+            if (hasFramesWaiting()) {
+                manager.animations().unseen(this);
+            }
             return;
         }
         Object content = takePending();
