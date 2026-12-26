@@ -7,9 +7,11 @@ import pl.iomreborn.ImageOnMapReborn;
 import pl.iomreborn.image.RenderException;
 import pl.iomreborn.storage.MapStorage;
 import pl.iomreborn.util.Tasks;
+import pl.iomreborn.util.Text;
 
 import java.io.File;
 import java.io.IOException;
+import java.text.BreakIterator;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -231,7 +233,7 @@ public final class MapManager {
         if (input == null) {
             return "";
         }
-        String stripped = ChatColor.stripColor(input);
+        String stripped = Text.savable(ChatColor.stripColor(input));
         StringBuilder out = new StringBuilder(stripped.length());
         for (char c : stripped.toCharArray()) {
             if (c == '"' || c == '§' || Character.isISOControl(c)) {
@@ -241,7 +243,10 @@ public final class MapManager {
         }
         String result = out.toString().trim().replaceAll("\\s+", " ");
         if (result.length() > MAX_NAME_LENGTH) {
-            result = result.substring(0, MAX_NAME_LENGTH).trim();
+            // Never in the middle of a character: an emoji takes two chars or more, and half of one cannot be saved.
+            BreakIterator characters = BreakIterator.getCharacterInstance(Locale.ROOT);
+            characters.setText(result);
+            result = result.substring(0, characters.preceding(MAX_NAME_LENGTH + 1)).trim();
         }
         return result;
     }
@@ -270,7 +275,14 @@ public final class MapManager {
             if (!store.isDirty()) {
                 continue;
             }
-            String yaml = storage.serialize(store);
+            String yaml;
+            try {
+                yaml = storage.serialize(store);
+            } catch (RuntimeException ex) {
+                // Only this list has to wait: it is tried again with the next change and when the plugin stops.
+                logger.log(Level.SEVERE, "Cannot save maps of " + store.getOwner(), ex);
+                continue;
+            }
             File file = storage.fileFor(store.getOwner());
             store.setDirty(false);
             try {
@@ -303,7 +315,7 @@ public final class MapManager {
             try {
                 MapStorage.writeAtomic(storage.fileFor(store.getOwner()), storage.serialize(store));
                 store.setDirty(false);
-            } catch (IOException ex) {
+            } catch (IOException | RuntimeException ex) {
                 logger.log(Level.SEVERE, "Cannot save maps of " + store.getOwner(), ex);
             }
         }

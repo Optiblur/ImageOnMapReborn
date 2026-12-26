@@ -112,6 +112,11 @@ public final class PlayerMapStore {
         return candidate;
     }
 
+    /** Gives an image of this player a new ID if another one has the same. */
+    public void makeIdUnique(ImageMap map) {
+        map.rename(nextAvailableId(map.getId(), map), map.getName());
+    }
+
     public boolean isDirty() {
         return dirty;
     }

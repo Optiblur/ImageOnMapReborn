@@ -7,6 +7,7 @@ import pl.iomreborn.map.ImageMap;
 import pl.iomreborn.map.PlayerMapStore;
 import pl.iomreborn.map.PosterMap;
 import pl.iomreborn.map.SingleMap;
+import pl.iomreborn.util.Text;
 
 import java.io.File;
 import java.io.IOException;
@@ -92,6 +93,7 @@ public final class MapStorage {
         if (list == null) {
             return store;
         }
+        List<ImageMap> repaired = new ArrayList<>();
         for (Object entry : list) {
             Map<String, Object> raw = toStringKeyedMap(entry);
             if (raw == null) {
@@ -101,7 +103,11 @@ public final class MapStorage {
                 continue;
             }
             try {
-                store.add(parseEntry(raw, owner, defaultName));
+                ImageMap map = parseEntry(raw, owner, defaultName);
+                store.add(map);
+                if (raw.get("id") != null && !raw.get("id").toString().equals(map.getId())) {
+                    repaired.add(map);
+                }
             } catch (InvalidMapDataException ex) {
                 if (logger != null) {
                     logger.warning("Keeping an unreadable map entry of " + sourceName + " untouched ("
@@ -110,6 +116,8 @@ public final class MapStorage {
                 store.addPreserved(raw);
             }
         }
+        // Without its broken characters, an ID may be the same as that of another image.
+        repaired.forEach(store::makeIdUnique);
         return store;
     }
 
@@ -168,8 +176,26 @@ public final class MapStorage {
         }
         list.addAll(store.getPreservedEntries());
         YamlConfiguration yaml = new YamlConfiguration();
-        yaml.set(ROOT_KEY + "." + LIST_KEY, list);
+        yaml.set(ROOT_KEY + "." + LIST_KEY, savable(list));
         return yaml.saveToString();
+    }
+
+    /** The same data without the characters that would make saving fail ({@link Text#savable}). */
+    private static Object savable(Object value) {
+        if (value instanceof String text) {
+            return Text.savable(text);
+        }
+        if (value instanceof List<?> list) {
+            List<Object> out = new ArrayList<>(list.size());
+            list.forEach(entry -> out.add(savable(entry)));
+            return out;
+        }
+        if (value instanceof Map<?, ?> map) {
+            Map<Object, Object> out = new LinkedHashMap<>();
+            map.forEach((key, entry) -> out.put(savable(key), savable(entry)));
+            return out;
+        }
+        return value;
     }
 
     /** Writes the content to a temporary file first, then moves it over the target. */
@@ -240,8 +266,12 @@ public final class MapStorage {
         return null;
     }
 
+    /** A name or an ID. YAML writes texts with characters it cannot print as binary data. */
     private static String asString(Object value) {
-        return value == null ? null : value.toString();
+        if (value == null) {
+            return null;
+        }
+        return Text.savable(value instanceof byte[] bytes ? new String(bytes, StandardCharsets.UTF_8) : value.toString());
     }
 
     private static Integer asInt(Object value) {

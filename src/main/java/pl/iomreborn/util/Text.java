@@ -40,6 +40,22 @@ public final class Text {
         player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(message));
     }
 
+    /**
+     * The text without the characters a YAML file cannot hold: halves of an emoji (which takes two chars), codes that
+     * stand for no character, and control characters other than line breaks and tabs.
+     */
+    public static String savable(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        text.codePoints().filter(Text::isSavable).forEach(out::appendCodePoint);
+        return out.toString();
+    }
+
+    private static boolean isSavable(int character) {
+        return !Character.isISOControl(character) && Character.getType(character) != Character.SURROGATE
+                && character != 0xFFFE && character != 0xFFFF
+                || character == '\n' || character == '\r' || character == '\t';
+    }
+
     /** Wraps a string in double quotes so it survives the command argument parser. */
     public static String quote(String value) {
         return "\"" + value.replace("\"", "") + "\"";
