@@ -129,6 +129,7 @@ public final class ImageOnMapReborn extends JavaPlugin {
         rendererManager.start();
         registerCommands();
         warnAboutOriginalPlugin();
+        warnAboutProxy();
         updateChecker = new UpdateChecker(this, getDescription().getVersion());
         updateChecker.applySettings();
         printStartupBanner();
@@ -328,6 +329,24 @@ public final class ImageOnMapReborn extends JavaPlugin {
             getLogger().warning("delete ImageOnMap.jar (keep the plugins/ImageOnMap folder) and start again.");
             getLogger().warning("============================================================");
         }
+    }
+
+    private void warnAboutProxy() {
+        String option = unusedProxy();
+        if (option != null) {
+            getLogger().warning("The Java option " + option + " sets a proxy, but pictures are downloaded without it.");
+            getLogger().warning("If this server needs the proxy to reach the Internet, links in /tomap will not work.");
+        }
+    }
+
+    /** The Java option with a proxy that downloads do not use, or null. (They do use one of socksProxyHost.) */
+    static String unusedProxy() {
+        for (String option : List.of("http.proxyHost", "https.proxyHost")) {
+            if (!System.getProperty(option, "").isBlank()) {
+                return option;
+            }
+        }
+        return Boolean.getBoolean("java.net.useSystemProxies") ? "java.net.useSystemProxies" : null;
     }
 
     private static boolean directory(File dir) {

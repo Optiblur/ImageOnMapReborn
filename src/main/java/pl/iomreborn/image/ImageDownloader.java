@@ -1,11 +1,9 @@
 package pl.iomreborn.image;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.MalformedURLException;
+import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.URL;
 import java.net.UnknownHostException;
@@ -39,24 +37,29 @@ public final class ImageDownloader {
 
     /** Parses and checks a URL the way commands do before starting a download. */
     public static URL parseUrl(String raw) throws RenderException {
+        return parseUrl(null, raw);
+    }
+
+    /** The same for the target of a redirect, which may leave out what it has in common with {@code from}. */
+    private static URL parseUrl(URL from, String raw) throws RenderException {
+        // A line break would end the line of the request the link is in, and start another one.
+        if (raw.chars().anyMatch(Character::isISOControl)) {
+            throw new RenderException("error.invalid-url");
+        }
         URL url;
         try {
-            url = new URL(raw.trim());
+            url = new URL(from, raw.trim());
         } catch (MalformedURLException ex) {
             throw new RenderException("error.invalid-url");
         }
-        checkProtocol(url);
-        if (url.getHost() == null || url.getHost().isEmpty()) {
-            throw new RenderException("error.invalid-url");
-        }
-        return url;
-    }
-
-    private static void checkProtocol(URL url) throws RenderException {
         String protocol = url.getProtocol().toLowerCase(Locale.ROOT);
         if (!protocol.equals("http") && !protocol.equals("https")) {
             throw new RenderException("error.unsupported-protocol");
         }
+        if (url.getHost() == null || url.getHost().isEmpty() || url.getPort() > 65535) {
+            throw new RenderException("error.invalid-url");
+        }
+        return url;
     }
 
     public static boolean isWhitelisted(String host, List<String> whitelist) {
@@ -124,119 +127,63 @@ public final class ImageDownloader {
     }
 
     private static byte[] fetch(URL url, Request request, Deadline deadline) throws RenderException {
+        WebConnection.Allowance allowance =
+                new WebConnection.Allowance(request.maxBytes() + request.maxBytes() / 16 + 1024 * 1024);
         for (int redirects = 0; ; redirects++) {
-            if (request.blockPrivateAddresses()) {
-                checkPublicHost(url.getHost());
-            }
+            InetAddress address = addressOf(url.getHost(), request.blockPrivateAddresses());
             int timeout = deadline.timeout(request.timeoutMillis());
-            HttpURLConnection connection = null;
-            try {
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setInstanceFollowRedirects(false);
-                connection.setConnectTimeout(timeout);
-                connection.setReadTimeout(timeout);
-                connection.setRequestProperty("User-Agent", request.userAgent());
-                connection.setRequestProperty("Accept",
-                        "image/webp,image/png,image/jpeg,image/gif,image/bmp,image/*;q=0.8,*/*;q=0.5");
-
-                int code = deadline.responseCode(connection);
+            try (Socket socket = deadline.watch(new Socket())) {
+                WebConnection website = new WebConnection(socket, url, address, timeout, request.userAgent(),
+                        "image/webp,image/png,image/jpeg,image/gif,image/bmp,image/*;q=0.8,*/*;q=0.5", allowance);
+                int code = website.status();
                 if (code >= 300 && code < 400) {
-                    String location = connection.getHeaderField("Location");
+                    String location = website.header("Location");
                     if (location == null || location.isBlank()) {
-                        throw new RenderException("error.http", code, nullToEmpty(connection.getResponseMessage()));
+                        throw new RenderException("error.http", code, website.reason());
                     }
                     if (redirects >= MAX_REDIRECTS) {
                         throw new RenderException("error.too-many-redirects");
                     }
-                    try {
-                        url = new URL(url, location.trim());
-                    } catch (MalformedURLException ex) {
-                        throw new RenderException("error.invalid-url");
-                    }
-                    checkProtocol(url);
+                    url = parseUrl(url, location);
                     checkWhitelist(url, request);
                     continue;
                 }
                 if (code / 100 != 2) {
-                    throw new RenderException("error.http", code, nullToEmpty(connection.getResponseMessage()));
+                    throw new RenderException("error.http", code, website.reason());
                 }
-                long length = connection.getContentLengthLong();
-                if (length > request.maxBytes()) {
-                    throw new RenderException("error.download-too-large", request.maxBytes() / (1024 * 1024));
-                }
-                try (InputStream in = connection.getInputStream()) {
-                    return readLimited(in, request.maxBytes(), deadline);
-                }
+                return website.file(request.maxBytes());
+            } catch (WebConnection.TooLargeException ex) {
+                throw new RenderException("error.download-too-large", request.maxBytes() / (1024 * 1024));
             } catch (SocketTimeoutException ex) {
                 throw new RenderException("error.timeout");
-            } catch (UnknownHostException ex) {
-                throw new RenderException("error.unknown-host", url.getHost());
             } catch (IOException ex) {
                 if (deadline.passed()) {
                     throw new RenderException("error.timeout");
                 }
                 throw new RenderException("error.download-failed", describe(ex));
-            } catch (ClassCastException ex) {
-                throw new RenderException("error.unsupported-protocol");
-            } finally {
-                if (connection != null) {
-                    deadline.disconnect(connection);
-                }
             }
         }
     }
 
-    private static byte[] readLimited(InputStream in, long maxBytes, Deadline deadline)
-            throws IOException, RenderException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream(64 * 1024);
-        byte[] buffer = new byte[16 * 1024];
-        long total = 0;
-        while (true) {
-            int read = in.read(buffer);
-            // A read returns as soon as some data came in, so a server sending a little at a time is stopped here.
-            deadline.check();
-            if (read == -1) {
-                return out.toByteArray();
-            }
-            total += read;
-            if (total > maxBytes) {
-                throw new RenderException("error.download-too-large", maxBytes / (1024 * 1024));
-            }
-            out.write(buffer, 0, read);
-        }
-    }
-
-    /**
-     * Time limit of a whole download. While the body is read, every read returns as soon as some data comes in,
-     * so {@link #check()} stops a server that sends one byte at a time. While a connection waits for the response
-     * headers nothing returns until they are complete (each byte restarts the read timeout), so a watchdog thread
-     * closes the connection once the time is up.
-     */
+    /** Time limit of a whole download: once the time is up, a watchdog thread closes the connection. */
     private static final class Deadline implements AutoCloseable {
 
-        /** How often the watchdog tries again to close the waiting connection, once the time is up. */
+        /** How often the watchdog closes the connection again, in case a new one was opened a moment later. */
         private static final long RETRY_MILLIS = 100;
 
         private final long end;
         private final Thread watchdog;
-        /** The connection waiting for its response headers, if any. */
-        private volatile HttpURLConnection waiting;
+        private volatile Socket open;
 
         Deadline(long millis) {
             end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis);
-            watchdog = new Thread(this::watch, "ImageOnMapReborn-download-timeout");
+            watchdog = new Thread(this::closeInTime, "ImageOnMapReborn-download-timeout");
             watchdog.setDaemon(true);
             watchdog.start();
         }
 
         boolean passed() {
             return System.nanoTime() - end >= 0;
-        }
-
-        void check() throws RenderException {
-            if (passed()) {
-                throw new RenderException("error.timeout");
-            }
         }
 
         /** Connect and read timeout of the next connection: {@code limit}, or less when the deadline is closer. */
@@ -248,41 +195,34 @@ public final class ImageDownloader {
             return (int) Math.min(limit, left);
         }
 
-        /** Sends the request and waits for the response headers, watched by the watchdog. */
-        int responseCode(HttpURLConnection connection) throws IOException {
-            waiting = connection;
-            try {
-                return connection.getResponseCode();
-            } finally {
-                waiting = null;
-            }
+        /** From now on, this is the connection to close. */
+        Socket watch(Socket socket) {
+            open = socket;
+            return socket;
         }
 
-        /** Closes a connection; the watchdog and the download never do it at the same time. */
-        synchronized void disconnect(HttpURLConnection connection) {
-            connection.disconnect();
-        }
-
-        private void watch() {
+        private void closeInTime() {
             try {
                 long left;
                 while ((left = end - System.nanoTime()) > 0) {
                     TimeUnit.NANOSECONDS.sleep(left);
                 }
-                // A connection may start waiting a moment later: keep trying until the download gives up.
                 while (true) {
-                    HttpURLConnection connection = waiting;
-                    if (connection != null) {
-                        try {
-                            disconnect(connection);
-                        } catch (RuntimeException ignored) {
-                            // the download is closing it too
-                        }
-                    }
+                    close(open);
                     Thread.sleep(RETRY_MILLIS);
                 }
             } catch (InterruptedException ended) {
                 // the download is over
+            }
+        }
+
+        private static void close(Socket socket) {
+            try {
+                if (socket != null) {
+                    socket.close();
+                }
+            } catch (IOException ignored) {
+                // tried again soon
             }
         }
 
@@ -292,7 +232,8 @@ public final class ImageDownloader {
         }
     }
 
-    private static void checkPublicHost(String host) throws RenderException {
+    /** Looks up the address of a website once, so the one that is checked is the one that is used. */
+    private static InetAddress addressOf(String host, boolean blockPrivate) throws RenderException {
         InetAddress[] addresses;
         try {
             addresses = InetAddress.getAllByName(host);
@@ -300,10 +241,11 @@ public final class ImageDownloader {
             throw new RenderException("error.unknown-host", host);
         }
         for (InetAddress address : addresses) {
-            if (isPrivateAddress(address)) {
+            if (blockPrivate && isPrivateAddress(address)) {
                 throw new RenderException("error.private-address");
             }
         }
+        return addresses[0];
     }
 
     /** Loopback, LAN, link-local, carrier-grade NAT, unique-local IPv6, multicast and reserved ranges. */
@@ -327,9 +269,5 @@ public final class ImageDownloader {
     private static String describe(IOException ex) {
         String message = ex.getMessage();
         return message == null || message.isBlank() ? ex.getClass().getSimpleName() : message;
-    }
-
-    private static String nullToEmpty(String value) {
-        return value == null ? "" : value;
     }
 }
