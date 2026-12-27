@@ -30,6 +30,23 @@ be created again.
 The ready-to-use `.jar` is on [SpigotMC](https://www.spigotmc.org/resources/imageonmapreborn.139800/) and in the **Releases** tab; you can also build it yourself (see
 [Building from source](#building-from-source)).
 
+### New in 1.2.4
+
+A security update, recommended for every server – back up the `plugins/ImageOnMapReborn` folder first:
+- **Steadier on big pictures** – a picture that would need more than about a quarter of the server's
+  memory is refused, and big pictures are prepared one at a time, so an oversized or crafted image can
+  no longer run the server out of memory. This is a memory guard on top of `max-image-pixels` (which
+  still limits the picture's size); within it, pictures up to 4K always pass.
+- **Slow images no longer block `/tomap`** – certain JPEG/GIF/WebP files that were very slow to decode
+  are handled quickly now; a damaged WebP gets a clear message.
+- **Map names with emoji are safe** – a name cut in the middle of a character could stop maps from
+  saving (for that player and others); names are cut between whole characters now and old broken names
+  are repaired.
+- **Animations free their memory** – frames of a map nobody watches are dropped after a few minutes and
+  read again when needed, also after a restart.
+- **Stricter downloads** – the time and size limits also cover headers, redirects and responses sent in
+  pieces; HTTP proxies set via Java options are not used (a startup note explains it).
+
 ### New in 1.2.3
 
 A security update, recommended for every server:
@@ -108,7 +125,7 @@ A security update, recommended for every server:
 2. Stop the server.
 3. Delete **only the file** `plugins/ImageOnMap-x.x.x.jar`. **Do not delete the `plugins/ImageOnMap`
    folder** – the new plugin reads its data from there.
-4. Put `ImageOnMapReborn-1.2.2.jar` into `plugins/`.
+4. Put `ImageOnMapReborn-1.2.4.jar` into `plugins/`.
 5. Start the server. The console will show:
    ```
    [ImageOnMapReborn] Found ImageOnMap data in plugins/ImageOnMap, importing it ...
@@ -136,7 +153,7 @@ copying `maps/` and `images/` back.
 > If the old plugin is still installed, ImageOnMapReborn prints a big warning in the console – both
 > plugins should not run at the same time.
 
-### Updating ImageOnMapReborn (e.g. 1.2.2 → 1.2.3)
+### Updating ImageOnMapReborn (e.g. 1.2.3 → 1.2.4)
 
 Stop the server, replace the old `ImageOnMapReborn-x.x.x.jar` with the new one and start the server. That's
 all: maps, settings and translations stay. New options are added at the end of `config.yml` (the console
@@ -299,6 +316,10 @@ permissions (`…other`), `give` and the administrative ones are for OPs only.
 > `40000000`) – set them yourself to get the same protection. Players can also get their own limits with the
 > `imageonmap.maplimit.<n>` and `imageonmap.imagelimit.<n>` permissions.
 
+> Besides `max-image-pixels` (which still limits the picture's size), a picture that would need more
+> than about a quarter of the server's memory is refused; within this memory guard, pictures up to 4K
+> always pass. It is automatic and needs no configuration.
+
 All texts are in `plugins/ImageOnMapReborn/lang/` (`en_US.yml`, `pl_PL.yml`, `de_DE.yml`...) – you can change them
 freely (colors `&a`, `&#RRGGBB`), and add a language by copying a file as e.g. `it_IT.yml`.
 
@@ -333,7 +354,7 @@ Wrapper downloads it the first time and checks its checksum.
 On Windows run `mvnw.cmd package`, with `JAVA_HOME` set to a JDK 17+ (for example
 `set JAVA_HOME=C:\Program Files\Java\jdk-21`).
 
-Result: `target/ImageOnMapReborn-1.2.2.jar` (it contains the TwelveMonkeys library for WebP, moved to
+Result: `target/ImageOnMapReborn-1.2.4.jar` (it contains the TwelveMonkeys library for WebP, moved to
 the `pl.iomreborn.lib` package so it cannot clash with other plugins). `./mvnw test` runs the unit tests
 (ImageOnMap data format, picture cutting, poster geometry, command parser, decoding, dithering, GIF frames,
 animation files, download limits, map limits, config updates, update check, console box, upload folder).

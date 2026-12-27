@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.2.4 – Big images, downloads and map names
+
+Before updating, make a backup of the `plugins/ImageOnMapReborn` folder. A security update,
+recommended for every server: several of the problems below can be caused by any player with
+the default permissions.
+
+### Fixed
+- **Memory for big pictures**: a picture within `max-image-pixels` could still need more memory
+  than the server has, and two made at the same time could make it run out – in the worst case
+  stalling or crashing the server. A picture that would need more than about a quarter of the
+  server's memory is now refused with a clear message, and big pictures are prepared one at a
+  time. This memory guard is separate from `max-image-pixels`, which still limits the picture's
+  size as before; within the memory guard, pictures up to 4K (and JPEG/PNG within the default
+  `max-image-pixels`) always go through.
+- **Slow images no longer tie up picture making**: some JPEG, GIF and WebP files took a very long
+  time to decode and kept the two worker threads busy, so `/tomap` and `/maptool update` stopped
+  working for everyone. Decoding these now really ends; a damaged WebP gets its own message
+  instead of "not an image".
+- **Map names cut in the middle of a character**: a name trimmed to the length limit in the middle
+  of a character (for example an emoji, which takes two units) could not be saved, and that stopped
+  the map list of that player – and of everyone whose list was saved after them – from being
+  written, also when the server stopped. Names are now cut only between whole characters, and lists
+  that already contain such a name are repaired when they are loaded.
+- **Animation frames kept in memory**: the frames of an animated map that nobody was looking at
+  stayed in memory until the next restart. They are dropped after about 5 minutes without a viewer
+  now (and read again when someone comes), including for maps nobody has looked at since a restart.
+- **Download limits cover the whole response**: the time and size limits now apply to everything a
+  website sends – headers, redirects, error pages and responses sent in pieces – not only the
+  picture itself. The address that passes the private-network check is the one the download actually
+  uses, links with control characters are refused, and a response sent in very many tiny pieces no
+  longer wastes processor time and memory.
+
+### Changed
+- **HTTP proxies set with Java options** (`http.proxyHost` / `https.proxyHost`): pictures are
+  downloaded without them. A line in the console at startup points this out, so admins whose server
+  only reaches the Internet through such a proxy know why `/tomap` links fail.
+
 ## 1.2.3 – Posters respect protected areas
 
 A security update: the first and the third problem below could be caused by any player with the default

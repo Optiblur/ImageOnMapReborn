@@ -30,6 +30,22 @@ tworzyć od nowa.
 Gotowy plik `.jar` jest na [SpigotMC](https://www.spigotmc.org/resources/imageonmapreborn.139800/) i w zakładce **Releases**; można też zbudować go samemu (sekcja
 [Budowanie ze źródeł](#budowanie-ze-źródeł)).
 
+### Nowości w 1.2.4
+
+Aktualizacja bezpieczeństwa, zalecana dla każdego serwera – najpierw zrób kopię folderu `plugins/ImageOnMapReborn`:
+- **Spokojniej przy dużych obrazach** – obraz, który potrzebowałby ponad ok. jednej czwartej pamięci
+  serwera, jest odrzucany, a duże obrazy są przygotowywane pojedynczo, więc zbyt duży albo spreparowany
+  obraz nie wyczerpie już pamięci serwera. To zabezpieczenie pamięci dokłada się do `max-image-pixels`
+  (który dalej ogranicza rozmiar obrazu); w jego ramach obrazy do 4K zawsze przechodzą.
+- **Wolne obrazy nie blokują `/tomap`** – niektóre pliki JPEG/GIF/WebP, które dekodowały się bardzo długo,
+  są teraz obsłużone szybko; uszkodzony WebP dostaje jasny komunikat.
+- **Nazwy map z emoji są bezpieczne** – nazwa ucięta w połowie znaku mogła zatrzymać zapis map (danego
+  gracza i innych); teraz nazwy są przycinane między całymi znakami, a stare uszkodzone nazwy są naprawiane.
+- **Animacje zwalniają pamięć** – klatki mapy, na którą nikt nie patrzy, są usuwane z pamięci po kilku
+  minutach i wczytywane ponownie w razie potrzeby, także po restarcie.
+- **Surowsze pobieranie** – limity czasu i rozmiaru obejmują też nagłówki, przekierowania i odpowiedzi w
+  kawałkach; proxy HTTP ustawione opcjami Javy nie jest używane (informuje o tym wpis przy starcie).
+
 ### Nowości w 1.2.3
 
 Aktualizacja bezpieczeństwa, zalecana dla każdego serwera:
@@ -108,7 +124,7 @@ Poprawka bezpieczeństwa – warto ją zainstalować na każdym serwerze:
 2. Wyłącz serwer.
 3. Usuń **tylko plik** `plugins/ImageOnMap-x.x.x.jar`. **Folderu `plugins/ImageOnMap` nie usuwaj** –
    nowy plugin czyta z niego dane.
-4. Wrzuć `ImageOnMapReborn-1.2.2.jar` do `plugins/`.
+4. Wrzuć `ImageOnMapReborn-1.2.4.jar` do `plugins/`.
 5. Włącz serwer. W konsoli pojawi się:
    ```
    [ImageOnMapReborn] Found ImageOnMap data in plugins/ImageOnMap, importing it ...
@@ -136,7 +152,7 @@ pluginu, kopiując `maps/` i `images/` z powrotem.
 > Jeśli stary plugin jest nadal zainstalowany, ImageOnMapReborn wypisze w konsoli duże ostrzeżenie –
 > oba pluginy nie powinny działać jednocześnie.
 
-### Aktualizacja ImageOnMapReborn (np. 1.2.2 → 1.2.3)
+### Aktualizacja ImageOnMapReborn (np. 1.2.3 → 1.2.4)
 
 Wyłącz serwer, podmień stary plik `ImageOnMapReborn-x.x.x.jar` na nowy i włącz serwer. To wszystko: mapy,
 ustawienia i tłumaczenia zostają. Nowe opcje są dopisywane na końcu `config.yml` (konsola wypisze, które),
@@ -299,6 +315,10 @@ uprawnienia moderatorskie (`…other`), `give` i administracyjne – tylko OP.
 > – ustaw je samodzielnie, żeby mieć tę samą ochronę. Graczom można też dać własne limity uprawnieniami
 > `imageonmap.maplimit.<n>` i `imageonmap.imagelimit.<n>`.
 
+> Oprócz `max-image-pixels` (który dalej ogranicza rozmiar obrazu) odrzucany jest obraz potrzebujący
+> ponad ok. jednej czwartej pamięci serwera; w ramach tego limitu pamięci obrazy do 4K zawsze przechodzą.
+> Działa automatycznie, bez konfiguracji.
+
 Wszystkie teksty są w `plugins/ImageOnMapReborn/lang/` (`pl_PL.yml`, `en_US.yml`, `de_DE.yml`...) – można je dowolnie
 zmieniać (kolory `&a`, `&#RRGGBB`), a nowy język dodać, kopiując plik jako np. `it_IT.yml`.
 
@@ -333,7 +353,7 @@ pobiera go przy pierwszym uruchomieniu i sprawdza jego sumę kontrolną.
 W Windows: `mvnw.cmd package`, z `JAVA_HOME` ustawionym na JDK 17+ (np.
 `set JAVA_HOME=C:\Program Files\Java\jdk-21`).
 
-Wynik: `target/ImageOnMapReborn-1.2.2.jar` (zawiera bibliotekę TwelveMonkeys do WebP, przeniesioną
+Wynik: `target/ImageOnMapReborn-1.2.4.jar` (zawiera bibliotekę TwelveMonkeys do WebP, przeniesioną
 do pakietu `pl.iomreborn.lib`, więc nie koliduje z innymi pluginami). `./mvnw test` uruchamia testy
 jednostkowe (format danych ImageOnMap, cięcie obrazów, geometria plakatów, parser komend, dekodowanie,
 dithering, klatki GIF-ów, pliki animacji, limity pobierania, limity map, aktualizacja configu, sprawdzanie
